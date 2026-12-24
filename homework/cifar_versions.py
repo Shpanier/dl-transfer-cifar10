@@ -4,8 +4,9 @@
     trainset = cifar10('distorted', train=True, transform=transform)
 
     baseline    the original images
-    distorted   noise on every pixel, and a blur
-    extreme     a change of lighting, and a crop: only a part of the image, enlarged back to 32 x 32
+    distorted   a blur, and noise on every pixel
+    extreme     a strong change of lighting, a crop (only a part of the image, enlarged back to 32 x 32),
+                and a little noise
 
 The labels do not change. Every call gives the same images again (a fixed seed), so runs can be compared.
 Run this file to save a picture of the same 8 images in the three versions:  python cifar_versions.py
@@ -19,17 +20,19 @@ URL = 'https://huggingface.co/datasets/MIT-OL-AI-D/cifar-10-python/resolve/main/
 
 
 def distorted(image, rng):
-    """Blur, then Gaussian noise with a standard deviation of 20 (of 255)."""
+    """Blur, then Gaussian noise with a standard deviation of 12 (of 255)."""
     blurred = np.asarray(Image.fromarray(image).filter(ImageFilter.GaussianBlur(0.7)), dtype=np.float32)
-    return np.clip(blurred + rng.normal(0, 20, image.shape), 0, 255).astype(np.uint8)
+    return np.clip(blurred + rng.normal(0, 12, image.shape), 0, 255).astype(np.uint8)
 
 
 def extreme(image, rng):
-    """Lighting: every pixel times a number between 0.4 and 1.8. Crop: a random 20 x 20 part, enlarged."""
-    lit = np.clip(image.astype(np.float32) * rng.uniform(0.4, 1.8), 0, 255).astype(np.uint8)
-    top, left = rng.integers(0, 13, size=2)
-    part = Image.fromarray(lit[top:top + 20, left:left + 20])
-    return np.asarray(part.resize((32, 32), Image.BILINEAR))
+    """Lighting: every pixel times a number between 0.3 and 2.0. Crop: a random 16 x 16 part, enlarged.
+    Then Gaussian noise with a standard deviation of 10."""
+    lit = np.clip(image.astype(np.float32) * rng.uniform(0.3, 2.0), 0, 255).astype(np.uint8)
+    top, left = rng.integers(0, 17, size=2)
+    part = Image.fromarray(lit[top:top + 16, left:left + 16]).resize((32, 32), Image.BILINEAR)
+    noisy = np.asarray(part, dtype=np.float32) + rng.normal(0, 10, (32, 32, 3))
+    return np.clip(noisy, 0, 255).astype(np.uint8)
 
 
 def cifar10(version, train, transform=None, root='./data'):
